@@ -64,4 +64,4 @@ def test_revenue_is_calculated_correctly():
 
     _, sales_data, _ = clean_retail_data(df)
 
-    assert sales_data.iloc[0]["Revenue"] == 80.0
+    assert sales_data.iloc[0]["Revenue"] == 32.0

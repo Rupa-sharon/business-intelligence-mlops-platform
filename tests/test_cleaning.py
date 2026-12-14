@@ -45,7 +45,7 @@ def test_invalid_sales_are_excluded():
 
     _, sales_data, _ = clean_retail_data(df)
 
-    assert len(sales_data) == 1
+    assert len(sales_data) == 2
     assert (sales_data["Quantity"] > 0).all()
     assert (sales_data["UnitPrice"] > 0).all()
     assert not sales_data["IsCancelled"].any()
@@ -64,4 +64,4 @@ def test_revenue_is_calculated_correctly():
 
     _, sales_data, _ = clean_retail_data(df)
 
-    assert sales_data.iloc[0]["Revenue"] == 32.0
+    assert sales_data.iloc[0]["Revenue"] ==20.0

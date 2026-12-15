@@ -1,3 +1,4 @@
+import os
 import streamlit as st
 import matplotlib.pyplot as plt
 
@@ -8,34 +9,74 @@ from sql.metrics import (
     get_monthly_revenue
 )
 
+from data_pipeline.etl import run_pipeline
 
-# Page configuration
+
 st.set_page_config(
     page_title="Business Intelligence Dashboard",
     page_icon="📊",
     layout="wide"
 )
 
-
-# Dashboard title
 st.title("📊 Business Intelligence Dashboard")
 st.write("Retail Sales Performance Analytics")
 
-
-# Database path
 DB_PATH = "retail_business.db"
+DATA_FILE = "Online Retail.xlsx"
+
+DATA_URL = (
+    "https://archive.ics.uci.edu/static/public/"
+    "352/online+retail.zip"
+)
 
 
-# Load business metrics
+# Create database automatically if missing
+if not os.path.exists(DB_PATH):
+
+    st.info("Preparing retail database for the first time...")
+
+    if not os.path.exists(DATA_FILE):
+
+        import requests
+        import zipfile
+
+        response = requests.get(DATA_URL, timeout=60)
+        response.raise_for_status()
+
+        with open("online_retail.zip", "wb") as file:
+            file.write(response.content)
+
+        with zipfile.ZipFile("online_retail.zip", "r") as archive:
+            archive.extractall("dataset")
+
+        for root, dirs, files in os.walk("dataset"):
+            for filename in files:
+                if filename.lower().endswith(".xlsx"):
+                    os.replace(
+                        os.path.join(root, filename),
+                        DATA_FILE
+                    )
+                    break
+
+    run_pipeline(
+        input_file=DATA_FILE,
+        db_path=DB_PATH
+    )
+
+    st.success("Retail database created successfully!")
+
+
+# Load analytics
 try:
+
     metrics = get_business_metrics(DB_PATH)
     products = get_top_products(DB_PATH)
     countries = get_top_countries(DB_PATH)
     monthly_data = get_monthly_revenue(DB_PATH)
 
 except Exception as error:
+
     st.error(f"Unable to load dashboard data: {error}")
-    st.info("Run the ETL pipeline first to create the retail database.")
     st.stop()
 
 
@@ -74,6 +115,7 @@ st.header("Sales Performance Analysis")
 col1, col2 = st.columns(2)
 
 with col1:
+
     st.subheader("Top 10 Products by Revenue")
 
     st.dataframe(
@@ -83,6 +125,7 @@ with col1:
     )
 
 with col2:
+
     st.subheader("Top 10 Countries by Revenue")
 
     st.dataframe(
@@ -115,11 +158,9 @@ plt.tight_layout()
 
 st.pyplot(fig)
 
-
-# Footer
 st.divider()
 
 st.caption(
     "Business Intelligence & MLOps Platform | "
-    "Built with Python, SQL, Pandas and Streamlit"
+    "Python | SQL | Pandas | Streamlit"
 )

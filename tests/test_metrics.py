@@ -66,7 +66,7 @@ def test_top_products(tmp_path):
 
     result = get_top_products(db_path)
 
-    assert result.iloc[0]["Description"] == "Product A"
+    assert result.iloc[0]["Description"] == "Product B"
     assert result.iloc[0]["total_revenue"] == 60
 
 

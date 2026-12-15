@@ -45,7 +45,9 @@ def calculate_rfm(db_path="retail_business.db"):
 def perform_clustering(rfm_data, n_clusters=4):
     """Scale RFM data and perform K-Means clustering."""
 
-    features = rfm_data[["Recency", "Frequency", "Monetary"]].copy()
+    features = rfm_data[
+        ["Recency", "Frequency", "Monetary"]
+    ].copy()
 
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
@@ -57,6 +59,7 @@ def perform_clustering(rfm_data, n_clusters=4):
     )
 
     rfm_data = rfm_data.copy()
+
     rfm_data["Cluster"] = model.fit_predict(scaled_features)
 
     segment_names = {
@@ -89,11 +92,30 @@ def save_model(model, scaler, model_dir="machine_learning/models"):
     print("Model and scaler saved successfully!")
 
 
+def load_model(model_dir="machine_learning/models"):
+    """Load the saved K-Means model and scaler."""
+
+    model = joblib.load(
+        os.path.join(model_dir, "kmeans_model.pkl")
+    )
+
+    scaler = joblib.load(
+        os.path.join(model_dir, "scaler.pkl")
+    )
+
+    print("Model and scaler loaded successfully!")
+
+    return model, scaler
+
+
 if __name__ == "__main__":
 
     rfm_data = calculate_rfm()
 
-    clustered_data, model, scaler = perform_clustering(rfm_data)
+    clustered_data, model, scaler = perform_clustering(
+        rfm_data,
+        n_clusters=4
+    )
 
     save_model(model, scaler)
 

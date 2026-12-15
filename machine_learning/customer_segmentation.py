@@ -32,7 +32,10 @@ def calculate_rfm(db_path="retail_business.db"):
     snapshot_date = df["InvoiceDate"].max() + pd.Timedelta(days=1)
 
     rfm = df.groupby("CustomerID").agg(
-        Recency=("InvoiceDate", lambda x: (snapshot_date - x.max()).days),
+        Recency=(
+            "InvoiceDate",
+            lambda x: (snapshot_date - x.max()).days
+        ),
         Frequency=("InvoiceNo", "nunique"),
         Monetary=("Revenue", "sum")
     )
@@ -43,7 +46,9 @@ def calculate_rfm(db_path="retail_business.db"):
 def perform_clustering(rfm_data, n_clusters=4):
     """Scale RFM data and perform K-Means clustering."""
 
-    features = rfm_data[["Recency", "Frequency", "Monetary"]].copy()
+    features = rfm_data[
+        ["Recency", "Frequency", "Monetary"]
+    ].copy()
 
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
@@ -55,15 +60,21 @@ def perform_clustering(rfm_data, n_clusters=4):
     )
 
     rfm_data = rfm_data.copy()
-    rfm_data["Cluster"] = model.fit_predict(scaled_features)
-        segment_names = {
+
+    rfm_data["Cluster"] = model.fit_predict(
+        scaled_features
+    )
+
+    segment_names = {
         0: "Regular Customers",
         1: "At-Risk Customers",
         2: "VIP Customers",
         3: "Loyal Customers"
     }
 
-    rfm_data["Segment"] = rfm_data["Cluster"].map(segment_names)
+    rfm_data["Segment"] = rfm_data["Cluster"].map(
+        segment_names
+    )
 
     return rfm_data, model, scaler
 
@@ -72,10 +83,22 @@ if __name__ == "__main__":
 
     rfm_data = calculate_rfm()
 
-    clustered_data, model, scaler = perform_clustering(rfm_data)
+    clustered_data, model, scaler = perform_clustering(
+        rfm_data,
+        n_clusters=4
+    )
 
     print("Customer Segmentation Results")
+
     print(clustered_data.head(10))
 
-    print("\nCustomer count by cluster:")
-    print(clustered_data["Cluster"].value_counts().sort_index())
+    print("\nCustomer Segment Summary")
+
+    print(
+        clustered_data.groupby("Segment").agg(
+            Customer_Count=("CustomerID", "count"),
+            Avg_Recency=("Recency", "mean"),
+            Avg_Frequency=("Frequency", "mean"),
+            Avg_Monetary=("Monetary", "mean")
+        ).round(2)
+    )

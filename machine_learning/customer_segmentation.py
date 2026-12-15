@@ -1,6 +1,8 @@
 
 import pandas as pd
 import sqlite3
+import os
+import joblib
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
@@ -32,10 +34,7 @@ def calculate_rfm(db_path="retail_business.db"):
     snapshot_date = df["InvoiceDate"].max() + pd.Timedelta(days=1)
 
     rfm = df.groupby("CustomerID").agg(
-        Recency=(
-            "InvoiceDate",
-            lambda x: (snapshot_date - x.max()).days
-        ),
+        Recency=("InvoiceDate", lambda x: (snapshot_date - x.max()).days),
         Frequency=("InvoiceNo", "nunique"),
         Monetary=("Revenue", "sum")
     )
@@ -46,9 +45,7 @@ def calculate_rfm(db_path="retail_business.db"):
 def perform_clustering(rfm_data, n_clusters=4):
     """Scale RFM data and perform K-Means clustering."""
 
-    features = rfm_data[
-        ["Recency", "Frequency", "Monetary"]
-    ].copy()
+    features = rfm_data[["Recency", "Frequency", "Monetary"]].copy()
 
     scaler = StandardScaler()
     scaled_features = scaler.fit_transform(features)
@@ -60,10 +57,7 @@ def perform_clustering(rfm_data, n_clusters=4):
     )
 
     rfm_data = rfm_data.copy()
-
-    rfm_data["Cluster"] = model.fit_predict(
-        scaled_features
-    )
+    rfm_data["Cluster"] = model.fit_predict(scaled_features)
 
     segment_names = {
         0: "Regular Customers",
@@ -72,25 +66,36 @@ def perform_clustering(rfm_data, n_clusters=4):
         3: "Loyal Customers"
     }
 
-    rfm_data["Segment"] = rfm_data["Cluster"].map(
-        segment_names
-    )
+    rfm_data["Segment"] = rfm_data["Cluster"].map(segment_names)
 
     return rfm_data, model, scaler
+
+
+def save_model(model, scaler, model_dir="machine_learning/models"):
+    """Save the trained model and scaler."""
+
+    os.makedirs(model_dir, exist_ok=True)
+
+    joblib.dump(
+        model,
+        os.path.join(model_dir, "kmeans_model.pkl")
+    )
+
+    joblib.dump(
+        scaler,
+        os.path.join(model_dir, "scaler.pkl")
+    )
+
+    print("Model and scaler saved successfully!")
 
 
 if __name__ == "__main__":
 
     rfm_data = calculate_rfm()
 
-    clustered_data, model, scaler = perform_clustering(
-        rfm_data,
-        n_clusters=4
-    )
+    clustered_data, model, scaler = perform_clustering(rfm_data)
 
-    print("Customer Segmentation Results")
-
-    print(clustered_data.head(10))
+    save_model(model, scaler)
 
     print("\nCustomer Segment Summary")
 

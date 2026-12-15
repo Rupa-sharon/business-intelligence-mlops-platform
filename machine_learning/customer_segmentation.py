@@ -56,6 +56,14 @@ def perform_clustering(rfm_data, n_clusters=4):
 
     rfm_data = rfm_data.copy()
     rfm_data["Cluster"] = model.fit_predict(scaled_features)
+        segment_names = {
+        0: "Regular Customers",
+        1: "At-Risk Customers",
+        2: "VIP Customers",
+        3: "Loyal Customers"
+    }
+
+    rfm_data["Segment"] = rfm_data["Cluster"].map(segment_names)
 
     return rfm_data, model, scaler
 

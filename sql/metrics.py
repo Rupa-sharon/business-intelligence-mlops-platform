@@ -1,4 +1,3 @@
-
 import sqlite3
 import pandas as pd
 
@@ -22,7 +21,6 @@ def get_business_metrics(db_path="retail_business.db"):
         """
 
         result = pd.read_sql_query(query, connection)
-
         return result
 
     finally:
@@ -73,6 +71,27 @@ def get_top_countries(db_path="retail_business.db", limit=10):
         return pd.read_sql_query(
             query, connection, params=(limit,)
         )
+
+    finally:
+        connection.close()
+
+
+def get_monthly_revenue(db_path="retail_business.db"):
+    """Calculate monthly revenue trends."""
+
+    connection = sqlite3.connect(db_path)
+
+    try:
+        query = """
+        SELECT
+            strftime('%Y-%m', InvoiceDate) AS month,
+            ROUND(SUM(Revenue), 2) AS monthly_revenue
+        FROM sales
+        GROUP BY month
+        ORDER BY month;
+        """
+
+        return pd.read_sql_query(query, connection)
 
     finally:
         connection.close()

@@ -1,0 +1,56 @@
+
+name: Automated MLOps Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data_pipeline/**"
+      - "machine_learning/**"
+      - "mlops/**"
+      - "sql/**"
+      - "requirements.txt"
+      - "pyproject.toml"
+      - ".github/workflows/mlops-pipeline.yml"
+
+  workflow_dispatch:
+
+jobs:
+  mlops-pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download retail dataset
+        run: |
+          wget -O online_retail.zip \
+            https://archive.ics.uci.edu/static/public/352/online+retail.zip
+          unzip -o online_retail.zip -d dataset
+          cp "dataset/Online Retail.xlsx" "Online Retail.xlsx"
+
+      - name: Run automated MLOps pipeline
+        run: |
+          python -m mlops.pipeline
+
+      - name: Upload monitoring reports and model artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlops-pipeline-results
+          path: |
+            mlops/reports/
+            machine_learning/models/
+            mlruns/
+          if-no-files-found: warn

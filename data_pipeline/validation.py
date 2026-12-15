@@ -43,13 +43,13 @@ def validate_sales_data(df):
 
     # Check revenue calculation
     expected_revenue = df["Quantity"] * df["UnitPrice"]
-
-if not np.allclose(
+    if not np.allclose(
     expected_revenue,
     df["Revenue"],
     rtol=1e-9,
     atol=1e-9
 ):
     raise ValueError("Revenue calculation mismatch")
+    
 
     return True

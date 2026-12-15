@@ -2,6 +2,9 @@
 import pandas as pd
 import sqlite3
 
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+
 
 def calculate_rfm(db_path="retail_business.db"):
     """Calculate Recency, Frequency and Monetary values."""
@@ -37,10 +40,34 @@ def calculate_rfm(db_path="retail_business.db"):
     return rfm.reset_index()
 
 
+def perform_clustering(rfm_data, n_clusters=4):
+    """Scale RFM data and perform K-Means clustering."""
+
+    features = rfm_data[["Recency", "Frequency", "Monetary"]].copy()
+
+    scaler = StandardScaler()
+    scaled_features = scaler.fit_transform(features)
+
+    model = KMeans(
+        n_clusters=n_clusters,
+        random_state=42,
+        n_init=10
+    )
+
+    rfm_data = rfm_data.copy()
+    rfm_data["Cluster"] = model.fit_predict(scaled_features)
+
+    return rfm_data, model, scaler
+
+
 if __name__ == "__main__":
+
     rfm_data = calculate_rfm()
 
-    print("Customer RFM Analysis")
-    print(rfm_data.head())
+    clustered_data, model, scaler = perform_clustering(rfm_data)
 
-    print("\nTotal customers:", len(rfm_data))
+    print("Customer Segmentation Results")
+    print(clustered_data.head(10))
+
+    print("\nCustomer count by cluster:")
+    print(clustered_data["Cluster"].value_counts().sort_index())
